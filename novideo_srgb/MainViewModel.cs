@@ -104,13 +104,22 @@ namespace novideo_srgb
         private readonly DispatcherTimer _retryTimer;
         private int _retryCount;
 
-        // B3/B4: 唤醒/自启延迟刷新定时器（复用同一个一次性定时器）
+        // B4: 自启延迟首次枚举定时器
         private readonly DispatcherTimer _delayTimer;
+
+        // PR137: DisplaySettingsChanged 500ms 防抖（快速切屏/改分辨率事件风暴时只刷新一次）
+        private DispatcherTimer _displayDebounceTimer;
+
+        // PR137: 唤醒后 5s + 15s 两次计划刷新，覆盖 NVAPI 恢复期
+        private DispatcherTimer _resumeRefreshTimer;
+        private DispatcherTimer _resumeFollowUpTimer;
 
         private const int RetryIntervalMs = 1000;
         private const int MaxRetries = 10;
-        private const int ResumeDelayMs = 2000;
         private const int StartupDelayMs = 6000;
+        private const int DisplayDebounceMs = 500;
+        private const int ResumeRefreshDelaySeconds = 5;
+        private const int ResumeFollowUpDelaySeconds = 15;
 
         public MainViewModel() : this(false)
         {
@@ -141,6 +150,13 @@ namespace novideo_srgb
             _delayTimer.Tick += delegate
             {
                 _delayTimer.Stop();
+                UpdateMonitors();
+            };
+
+            _displayDebounceTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(DisplayDebounceMs) };
+            _displayDebounceTimer.Tick += delegate
+            {
+                _displayDebounceTimer.Stop();
                 UpdateMonitors();
             };
 
@@ -243,6 +259,7 @@ namespace novideo_srgb
             if (!nvDisplays.Any() || !winDisplays.Any()) return null;
 
             var hdrPaths = DisplayConfigManager.GetHdrDisplayPaths();
+            var activePaths = DisplayConfigManager.GetActiveDisplayPaths();
 
             var result = new List<MonitorData>();
             var number = 1;
@@ -255,8 +272,11 @@ namespace novideo_srgb
                 var path = winDisplay.DevicePath;
 
                 var hdrActive = hdrPaths.Contains(path);
+                var isActive = activePaths.Contains(path);
 
-                var settings = config?.FirstOrDefault(x => (string)x.Attribute("path") == path);
+                // PR137: 路径匹配大小写不敏感，避免同一路径不同大小写导致配置丢失
+                var settings = config?.FirstOrDefault(x =>
+                    string.Equals((string)x.Attribute("path"), path, StringComparison.OrdinalIgnoreCase));
                 MonitorData monitor;
                 try
                 {
@@ -264,8 +284,9 @@ namespace novideo_srgb
                     {
                         monitor = new MonitorData(this, number++, display, path, hdrActive,
                             (bool)settings.Attribute("clamp_sdr"),
+                            isActive,
                             (bool)settings.Attribute("use_icc"),
-                            (string)settings.Attribute("icc_path"),
+                            (string)settings.Attribute("icc_path") ?? "",
                             (bool)settings.Attribute("calibrate_gamma"),
                             (int)settings.Attribute("selected_gamma"),
                             (double)settings.Attribute("custom_gamma"),
@@ -275,7 +296,7 @@ namespace novideo_srgb
                     }
                     else
                     {
-                        monitor = new MonitorData(this, number++, display, path, hdrActive, false);
+                        monitor = new MonitorData(this, number++, display, path, hdrActive, false, isActive);
                     }
                 }
                 catch
@@ -333,11 +354,13 @@ namespace novideo_srgb
 
         public void OnDisplaySettingsChanged(object sender, EventArgs e)
         {
-            // SystemEvents 的回调运行在非 UI 线程，调度回 UI 线程操作集合
+            // SystemEvents 的回调运行在非 UI 线程，调度回 UI 线程操作集合；
+            // PR137: 用 500ms 防抖合并短时间内的连续事件
             _dispatcher.BeginInvoke(new Action(delegate
             {
                 _retryCount = 0;
-                UpdateMonitors();
+                _displayDebounceTimer.Stop();
+                _displayDebounceTimer.Start();
             }));
         }
 
@@ -345,12 +368,29 @@ namespace novideo_srgb
         {
             if (e.Mode != PowerModes.Resume) return;
 
-            // B3: 唤醒后延迟刷新，避开驱动/显示栈恢复期导致的空枚举
+            // PR137: 唤醒后 5s + 15s 两次计划刷新，覆盖驱动/显示栈与 NVAPI 的恢复期
             _dispatcher.BeginInvoke(new Action(delegate
             {
-                _delayTimer.Stop();
-                _delayTimer.Interval = TimeSpan.FromMilliseconds(ResumeDelayMs);
-                _delayTimer.Start();
+                _resumeRefreshTimer?.Stop();
+                _resumeFollowUpTimer?.Stop();
+
+                _resumeRefreshTimer = new DispatcherTimer
+                    { Interval = TimeSpan.FromSeconds(ResumeRefreshDelaySeconds) };
+                _resumeRefreshTimer.Tick += delegate
+                {
+                    _resumeRefreshTimer.Stop();
+                    UpdateMonitors();
+                };
+                _resumeRefreshTimer.Start();
+
+                _resumeFollowUpTimer = new DispatcherTimer
+                    { Interval = TimeSpan.FromSeconds(ResumeFollowUpDelaySeconds) };
+                _resumeFollowUpTimer.Tick += delegate
+                {
+                    _resumeFollowUpTimer.Stop();
+                    UpdateMonitors();
+                };
+                _resumeFollowUpTimer.Start();
             }));
         }
 
@@ -367,7 +407,7 @@ namespace novideo_srgb
                         new XElement("monitor", new XAttribute("path", x.Path),
                             new XAttribute("clamp_sdr", x.ClampSdr),
                             new XAttribute("use_icc", x.UseIcc),
-                            new XAttribute("icc_path", x.ProfilePath),
+                            new XAttribute("icc_path", x.ProfilePath ?? ""),
                             new XAttribute("calibrate_gamma", x.CalibrateGamma),
                             new XAttribute("selected_gamma", x.SelectedGamma),
                             new XAttribute("custom_gamma", x.CustomGamma),

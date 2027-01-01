@@ -129,6 +129,7 @@
     <Page Include="AdvancedWindow.xaml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="NvApiException.cs" />
     <Compile Include="Matrix.cs" />
     <Compile Include="ICCMatrixProfile.cs" />
     <Compile Include="MonitorData.cs" />

@@ -150,7 +150,7 @@ namespace novideo_srgb
             if (window.ChangedCalibration)
             {
                 _viewModel.SaveConfig();
-                monitor?.ReapplyClamp();
+                monitor?.ReapplyClamp(userInitiated: true);
             }
 
             if (window.ChangedDither)
@@ -275,7 +275,7 @@ namespace novideo_srgb
         {
             foreach (var monitor in _viewModel.Monitors)
             {
-                monitor.ReapplyClamp();
+                monitor.ReapplyClamp(userInitiated: true);
             }
         }
     }
