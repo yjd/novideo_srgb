@@ -24,10 +24,10 @@
         </Style>
     </Window.Resources>
     <StackPanel Margin="6,0,6,6">
-        <GroupBox Header="Calibration" Padding="6">
+        <GroupBox x:Name="CalibrationGroup" Header="Calibration" Padding="6">
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBlock VerticalAlignment="Center" Text="Target" />
+                    <TextBlock x:Name="TargetLabel" VerticalAlignment="Center" Text="Target" />
                     <ComboBox SelectedIndex="{Binding Target}" Margin="6,0,0,0">
                         <ComboBoxItem>sRGB/BT.709</ComboBoxItem>
                         <ComboBoxItem>Display P3</ComboBoxItem>
@@ -37,7 +37,7 @@
                 </StackPanel>
                 <RadioButton IsChecked="{Binding UseEdid}" Margin="0,0,0, 6">
                     <StackPanel IsEnabled="{Binding UseEdid}">
-                        <TextBlock Text="Use EDID primaries" Margin="0,0,0,0" />
+                        <TextBlock x:Name="UseEdidText" Text="Use EDID primaries" Margin="0,0,0,0" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -52,7 +52,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Label HorizontalAlignment="Right" Grid.Row="0" Grid.Column="0">Red </Label>
+                            <Label HorizontalAlignment="Right" x:Name="RedLabel" Grid.Row="0" Grid.Column="0">Red </Label>
                             <TextBox IsEnabled="False"
                                      Text="{Binding Coords.RedX, Mode=OneWay, StringFormat={}{0:#,0.000}}"
                                      IsReadOnly="True"
@@ -65,7 +65,7 @@
                                      Grid.Row="0" Grid.Column="3"
                                      VerticalAlignment="Center" />
                             <Label Grid.Row="0" Grid.Column="4">y</Label>
-                            <Label HorizontalAlignment="Right" Grid.Row="1" Grid.Column="0">Green </Label>
+                            <Label HorizontalAlignment="Right" x:Name="GreenLabel" Grid.Row="1" Grid.Column="0">Green </Label>
                             <TextBox IsEnabled="False"
                                      Text="{Binding Coords.GreenX, Mode=OneWay, StringFormat={}{0:#,0.000}}"
                                      IsReadOnly="True"
@@ -78,7 +78,7 @@
                                      Grid.Row="1" Grid.Column="3"
                                      VerticalAlignment="Center" />
                             <Label Grid.Row="1" Grid.Column="4">y</Label>
-                            <Label HorizontalAlignment="Right" Grid.Row="2" Grid.Column="0">Blue </Label>
+                            <Label HorizontalAlignment="Right" x:Name="BlueLabel" Grid.Row="2" Grid.Column="0">Blue </Label>
                             <TextBox IsEnabled="False"
                                      Text="{Binding Coords.BlueX, Mode=OneWay, StringFormat={}{0:#,0.000}}"
                                      IsReadOnly="True"
@@ -92,13 +92,13 @@
                                      VerticalAlignment="Center" />
                             <Label Grid.Row="2" Grid.Column="4">y</Label>
                         </Grid>
-                        <TextBlock TextWrapping="Wrap" Visibility="{Binding EdidWarning}" Foreground="Red">Primaries match target – cannot clamp</TextBlock>
-                        <TextBlock TextWrapping="Wrap" Visibility="{Binding HdrWarning}" Foreground="Red">HDR is active – cannot clamp</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Visibility="{Binding EdidWarning}" Foreground="Red" x:Name="EdidWarningText">Primaries match target – cannot clamp</TextBlock>
+                        <TextBlock TextWrapping="Wrap" Visibility="{Binding HdrWarning}" Foreground="Red" x:Name="HdrWarningText">HDR is active – cannot clamp</TextBlock>
                     </StackPanel>
                 </RadioButton>
                 <RadioButton IsChecked="{Binding UseIcc}" HorizontalContentAlignment="Stretch">
                     <StackPanel IsEnabled="{Binding UseIcc}">
-                        <TextBlock Text="Use ICC profile" Margin="0,0,0,6" />
+                        <TextBlock x:Name="UseIccText" Text="Use ICC profile" Margin="0,0,0,6" />
                         <Grid Margin="0,0,0, 6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -108,12 +108,13 @@
                                      Text="{Binding ProfileName, Mode=OneWay}" />
                             <Button Grid.Column="1"
                                     Content="Browse..."
+                                    x:Name="BrowseButton"
                                     Click="Browse_Click"
                                     Width="75" Margin="6,0,0,0" />
                         </Grid>
                         <StackPanel Orientation="Horizontal">
-                            <CheckBox IsChecked="{Binding CalibrateGamma}" VerticalAlignment="Center">Calibrate gamma to</CheckBox>
-                            <ComboBox IsEnabled="{Binding CalibrateGamma}" SelectedIndex="{Binding SelectedGamma}"
+                            <CheckBox x:Name="CalibrateGammaCheck" IsChecked="{Binding CalibrateGamma}" VerticalAlignment="Center">Calibrate gamma to</CheckBox>
+                            <ComboBox x:Name="GammaCombo" IsEnabled="{Binding CalibrateGamma}" SelectedIndex="{Binding SelectedGamma}"
                                       VerticalAlignment="Center" Margin="6,0,0,0">
                                 <ComboBoxItem>sRGB</ComboBoxItem>
                                 <ComboBoxItem>BT.1886</ComboBoxItem>
@@ -137,7 +138,7 @@
                         </StackPanel>
                         <StackPanel Visibility="{Binding UseCustomGamma}" IsEnabled="{Binding CalibrateGamma}"
                                     Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center">with</TextBlock>
+                            <TextBlock x:Name="WithText" VerticalAlignment="Center">with</TextBlock>
                             <TextBox
                                 VerticalAlignment="Center" VerticalContentAlignment="Center" TextAlignment="Right"
                                 Height="22" Width="50" Style="{StaticResource TextBoxInError}" Margin="6,0,0,0">
@@ -150,16 +151,16 @@
                                     </Binding>
                                 </TextBox.Text>
                             </TextBox>
-                            <TextBlock VerticalAlignment="Center" Margin="2,0,0,0">% black output offset</TextBlock>
+                            <TextBlock x:Name="OffsetText" VerticalAlignment="Center" Margin="2,0,0,0">% black output offset</TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                            <CheckBox IsChecked="{Binding DisableOptimization}" VerticalAlignment="Center">Disable 8-bit color optimization</CheckBox>
+                            <CheckBox x:Name="DisableOptCheck" IsChecked="{Binding DisableOptimization}" VerticalAlignment="Center">Disable 8-bit color optimization</CheckBox>
                         </StackPanel>
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
         </GroupBox>
-        <GroupBox Header="Dithering" Padding="6">
+        <GroupBox x:Name="DitheringGroup" Header="Dithering" Padding="6">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -170,14 +171,14 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Label HorizontalAlignment="Right">State</Label>
+                <Label HorizontalAlignment="Right" x:Name="StateLabel">State</Label>
                 <ComboBox SelectedIndex="{Binding DitherState}" Name="DitherState" VerticalAlignment="Center"
                           Grid.Row="0" Grid.Column="1">
                     <ComboBoxItem>Default</ComboBoxItem>
                     <ComboBoxItem>Enable</ComboBoxItem>
                     <ComboBoxItem>Disable</ComboBoxItem>
                 </ComboBox>
-                <Label HorizontalAlignment="Right" Grid.Row="1" Grid.Column="0">Mode</Label>
+                <Label HorizontalAlignment="Right" Grid.Row="1" Grid.Column="0" x:Name="ModeLabel">Mode</Label>
                 <ComboBox IsEnabled="{Binding CustomDither}" SelectedIndex="{Binding DitherMode}" Name="DitherMode"
                           VerticalAlignment="Center" Grid.Row="1"
                           Grid.Column="1">
@@ -187,7 +188,7 @@
                     <ComboBoxItem>SpatialStatic2x2</ComboBoxItem>
                     <ComboBoxItem>Temporal</ComboBoxItem>
                 </ComboBox>
-                <Label HorizontalAlignment="Right" Grid.Row="2" Grid.Column="0">Bits</Label>
+                <Label HorizontalAlignment="Right" Grid.Row="2" Grid.Column="0" x:Name="BitsLabel">Bits</Label>
                 <ComboBox IsEnabled="{Binding CustomDither}" SelectedIndex="{Binding DitherBits}" Name="DitherBits"
                           VerticalAlignment="Center" Grid.Row="2"
                           Grid.Column="1">
@@ -198,8 +199,8 @@
             </Grid>
         </GroupBox>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
-            <Button Width="75" Click="OK_Click" Margin="0,0,6,0" IsDefault="True">OK</Button>
-            <Button Width="75" IsCancel="True">Cancel</Button>
+            <Button Width="75" Click="OK_Click" Margin="0,0,6,0" IsDefault="True" x:Name="OkButton">OK</Button>
+            <Button Width="75" IsCancel="True" x:Name="CancelButton">Cancel</Button>
         </StackPanel>
     </StackPanel>
 </Window>

@@ -7,18 +7,17 @@
         ResizeMode="CanMinimize"
         mc:Ignorable="d"
         Title="Novideo sRGB" Height="320" Width="500" MinHeight="150" MinWidth="300">
-    <Window.DataContext>
-        <local:MainViewModel />
-    </Window.DataContext>
     <DockPanel Margin="6,0,6,6">
         <Grid DockPanel.Dock="Bottom">
-            <Button DockPanel.Dock="Bottom" Content="About" Width="75" HorizontalAlignment="Left"
+            <Button DockPanel.Dock="Bottom" Content="{Binding AboutLabel}" Width="75" HorizontalAlignment="Left"
                     Click="AboutButton_Click" />
             <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right">
-                <CheckBox Content="Run at startup" IsThreeState="true" IsChecked="{Binding RunAtStartup}"
+                <CheckBox Content="{Binding MinimizeToTrayLabel}" IsChecked="{Binding MinimizeToTray}"
+                          VerticalAlignment="Center" Margin="0,0,6,0" />
+                <CheckBox Content="{Binding RunAtStartupLabel}" IsThreeState="true" IsChecked="{Binding RunAtStartup}"
                           VerticalAlignment="Center" Margin="0,0,6,0">
                 </CheckBox>
-                <Button Content="Reapply" Width="75" Click="ReapplyButton_Click" />
+                <Button Content="{Binding ReapplyLabel}" Width="75" Click="ReapplyButton_Click" />
             </WrapPanel>
         </Grid>
         <DataGrid ItemsSource="{Binding Monitors}" RowHeaderWidth="0" AutoGenerateColumns="False"
@@ -39,15 +38,14 @@
             </DataGrid.Resources>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="#" Binding="{Binding Number}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" IsReadOnly="True" />
-                <DataGridTextColumn Header="Dithering" Width="*" Binding="{Binding DitherString}" IsReadOnly="True" />
+                <DataGridTextColumn Header="{Binding NameHeader}" Binding="{Binding Name}" IsReadOnly="True" />
+                <DataGridTextColumn Header="{Binding DitherHeader}" Width="*" Binding="{Binding DitherString}" IsReadOnly="True" />
                 <DataGridTemplateColumn>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Button HorizontalAlignment="Center" VerticalAlignment="Center"
-                                    Click="AdvancedButton_Click" Width="75">
-                                Advanced
-                            </Button>
+                                    Click="AdvancedButton_Click" Width="75"
+                                    Content="{Binding DataContext.AdvancedLabel, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                     <DataGridTemplateColumn.CellStyle>
@@ -56,7 +54,7 @@
                         </Style>
                     </DataGridTemplateColumn.CellStyle>
                 </DataGridTemplateColumn>
-                <DataGridTemplateColumn Header="Clamped">
+                <DataGridTemplateColumn Header="{Binding ClampedHeader}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox HorizontalAlignment="Center" VerticalAlignment="Center"

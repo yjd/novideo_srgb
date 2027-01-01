@@ -245,15 +245,23 @@ namespace novideo_srgb
                 };
                 if (_dither.state == 2)
                 {
-                    return "Disabled (forced)";
+                    return L10n.T("Disabled (forced)", "已禁用（强制）");
                 }
                 if (_dither.state == 0 & _dither.bits == 0 && _dither.mode == 0)
                 {
-                    return "Disabled (default)";
+                    return L10n.T("Disabled (default)", "已禁用（默认）");
                 }
                 var bits = (6 + 2 * _dither.bits).ToString();
-                return bits + " bit " + types[_dither.mode] + " (" + (_dither.state == 0 ? "default" : "forced") + ")";
+                return bits + L10n.T(" bit ", " 位 ") + types[_dither.mode] + L10n.T(" (", "（") +
+                       (_dither.state == 0 ? L10n.T("default", "默认") : L10n.T("forced", "强制")) +
+                       L10n.T(")", "）");
             }
+        }
+
+        // 语言切换后由 MainViewModel 调用，刷新抖动列文本
+        public void NotifyDitherChanged()
+        {
+            OnPropertyChanged(nameof(DitherString));
         }
 
         public int BitDepth => _bitDepth;
